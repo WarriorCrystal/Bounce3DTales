@@ -1,12 +1,12 @@
-# Bounce Tales: Android and 3DS
+# Bounce 3D Tales
 
-An unofficial port of Nokia's **Bounce Tales** (J2ME, version 2.0.25) to **Android** and the
+An unofficial port of **Bounce Tales**, developed by Rovio Mobile and published by Nokia, (J2ME, version 2.0.25) to **Android** and the
 **Nintendo 3DS**. The game logic is the original; what's new is the platform layer underneath it.
 
 This repository contains **no game code or files**. The build makes everything from your own copy of
 the game's `.jar`.
 
-> Not affiliated with or endorsed by Nokia. Bounce Tales is its owner's property. Use your own legally
+> Not affiliated with or endorsed by Rovio or Nokia. Bounce Tales is its owners' property. Use your own legally
 > obtained copy of the game.
 
 ## Building (Windows)
