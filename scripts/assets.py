@@ -24,6 +24,15 @@ RANGES = [(0x20, 0x7f), (0xa0, 0x250), (0x370, 0x400), (0x400, 0x500), (0x2010, 
           (0x2122, 0x2123)]
 
 
+def metrics(face, ch):
+    try:
+        return face.getbbox(ch, anchor='ls'), face.getlength(ch)
+    except RuntimeError:
+        # Pillow's text shaper rejects some control characters (U+2029, for one).
+        # They have no ink, so an empty glyph is the right result for them.
+        return (0, 0, 0, 0), 0
+
+
 def font(fontdir, out):
     blob = b''
     for name in FACES:
@@ -31,7 +40,7 @@ def font(fontdir, out):
         records, pixels = [], bytearray()
         for code in [c for a, b in RANGES for c in range(a, b)]:
             ch = chr(code)
-            left, top, right, bottom = face.getbbox(ch, anchor='ls')
+            (left, top, right, bottom), advance = metrics(face, ch)
             w, h = max(0, right - left), max(0, bottom - top)
             if w and h:
                 image = Image.new('L', (w, h))
@@ -40,7 +49,7 @@ def font(fontdir, out):
             else:
                 w = h = 0
                 data = b''
-            records.append(struct.pack('<HbbBBBBI', code, left, top, w, h, round(face.getlength(ch)), 0, len(pixels)))
+            records.append(struct.pack('<HbbBBBBI', code, left, top, w, h, round(advance), 0, len(pixels)))
             pixels += data
         blob += struct.pack('<HHII', HEIGHT, BASELINE, len(records), len(pixels)) + b''.join(records) + bytes(pixels)
     out.write_bytes(blob)

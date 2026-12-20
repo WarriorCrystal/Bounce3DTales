@@ -1,4 +1,4 @@
-# Made by build.ps1: toolchains, everything derived from your jar, build output
+# Made by build.ps1 / build.sh: toolchains, everything derived from your jar, build output
 /tools/
 /work/
 /dist/

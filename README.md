@@ -9,24 +9,39 @@ the game's `.jar`.
 > Not affiliated with or endorsed by Rovio or Nokia. Bounce Tales is its owners' property. Use your own legally
 > obtained copy of the game.
 
-## Building (Windows)
+## Building
+
+### Linux
+
+```bash
+./build.sh --jar path/to/bounce_tales.jar
+```
+
+Add `--target android` or `--target 3ds` to build just one. You need
+[Python](https://www.python.org/downloads/) 3.10 or newer, `curl`, `unzip`, GNU `tar` (with zstd
+support) and an internet connection; a C++ compiler (`g++` or `clang++`, or set `CXX`) renders the
+3DS music. The script fetches the rest into `tools/` (nothing is installed system-wide): devkitARM,
+makerom, bannertool, a JDK, the Android SDK, a font, a soundfont and two small libraries. The
+automatic toolchain downloads are for x86_64 Linux; an existing JDK, Android SDK (`ANDROID_HOME` or
+`ANDROID_SDK_ROOT`) or devkitPro (`DEVKITPRO` or `/opt/devkitpro`) is used if found. Delete `tools/`,
+`work/` and `dist/` to remove everything.
+
+### Windows
 
 ```powershell
 .\build.ps1 -Jar path\to\bounce_tales.jar
 ```
 
-Add `-Target android` or `-Target 3ds` to build just one. The results are in `dist\`:
+Add `-Target android` or `-Target 3ds` to build just one. The script fetches the same things into
+`tools\`, using Windows toolchains (llvm-mingw instead of the system compiler).
+
+The results are in `dist/` on both systems:
 
 | File | For |
 |---|---|
 | `BounceTales.apk` | Android 7.0 or newer |
 | `BounceTales.cia` | 3DS, installed with FBI |
 | `BounceTales.3dsx` | 3DS, run from the Homebrew Launcher |
-
-You need [Python](https://www.python.org/downloads/) 3.10 or newer and an internet connection. The
-script fetches the rest into `tools\` (nothing is installed system-wide): devkitARM, llvm-mingw,
-makerom, bannertool, a font, a soundfont and two small libraries. An existing JDK, Android SDK or
-devkitPro is used if found. Delete `tools\`, `work\` and `dist\` to remove everything.
 
 The build warns if your jar isn't the tested release (SHA-1
 `EC4A620C0E1C802FC53A8C365D20866B82E4EC1A`). The 3DS lower screen and the Home Menu banner use
