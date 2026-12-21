@@ -2,7 +2,7 @@
 """Builds the Android APK around the game's own class files.
 
 The game's bytecode is converted with d8 unchanged; android/src provides the
-phone APIs it expects. Called by build.ps1.
+phone APIs it expects. Called by build.ps1 / build.sh.
 """
 import argparse
 import os
@@ -12,6 +12,12 @@ import subprocess
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+WINDOWS = os.name == 'nt'
+
+
+def win_tool(folder, name, extension='.exe'):
+    """A build tool with the file extension its Windows build uses."""
+    return folder / (name + extension if WINDOWS else name)
 
 
 def newest(folder):
@@ -58,17 +64,17 @@ def main():
         for name in src.namelist():
             if name.endswith('.class'):
                 out.writestr(name, src.read(name))
-    run(tools / 'd8.bat', '--release', '--min-api', '24', '--lib', platform, '--output', 'dex', 'game.jar', 'port.jar')
+    run(win_tool(tools, 'd8', '.bat'), '--release', '--min-api', '24', '--lib', platform, '--output', 'dex', 'game.jar', 'port.jar')
 
-    run(tools / 'aapt2.exe', 'compile', '--dir', 'res', '-o', 'res.zip')
-    run(tools / 'aapt2.exe', 'link', '-I', platform, '--manifest', ROOT / 'android' / 'AndroidManifest.xml',
+    run(win_tool(tools, 'aapt2'), 'compile', '--dir', 'res', '-o', 'res.zip')
+    run(win_tool(tools, 'aapt2'), 'link', '-I', platform, '--manifest', ROOT / 'android' / 'AndroidManifest.xml',
         '-o', 'unaligned.apk', 'res.zip')
     with zipfile.ZipFile(args.jar) as src, zipfile.ZipFile(build / 'unaligned.apk', 'a', zipfile.ZIP_DEFLATED) as apk:
         apk.write(build / 'dex' / 'classes.dex', 'classes.dex')
         for name in src.namelist():
             if not name.endswith('.class') and not name.endswith('/'):
                 apk.writestr(name, src.read(name))
-    run(tools / 'zipalign.exe', '-f', '-p', '4', 'unaligned.apk', 'aligned.apk')
+    run(win_tool(tools, 'zipalign'), '-f', '-p', '4', 'unaligned.apk', 'aligned.apk')
 
     # Your own signing key, made on the first build. Keep it to be able to update the installed app.
     key = ROOT / 'signing.keystore'
@@ -79,9 +85,9 @@ def main():
     (ROOT / 'dist').mkdir(exist_ok=True)
     apk = ROOT / 'dist' / 'BounceTales.apk'
     # v1 signing stays off so the game's own META-INF/MANIFEST.MF is left untouched (it reads it at start-up).
-    run(tools / 'apksigner.bat', 'sign', '--ks', key, '--ks-pass', 'pass:bouncetales',
+    run(win_tool(tools, 'apksigner', '.bat'), 'sign', '--ks', key, '--ks-pass', 'pass:bouncetales',
         '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false', '--out', apk, 'aligned.apk')
-    run(tools / 'apksigner.bat', 'verify', '--min-sdk-version', '24', apk)
+    run(win_tool(tools, 'apksigner', '.bat'), 'verify', '--min-sdk-version', '24', apk)
     print('built %s (%d KB)' % (apk, apk.stat().st_size // 1024))
 
 

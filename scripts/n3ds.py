@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the 3DS version (.cia and .3dsx) from the game jar. Called by build.ps1.
+"""Builds the 3DS version (.cia and .3dsx) from the game jar. Called by build.ps1 / build.sh.
 
 The jar's classes are converted to C++ (j2cpp.py) and compiled with the runtime
 in 3ds/runtime. With --pc it builds a headless PC program instead, for testing.
@@ -19,6 +19,12 @@ TOOLS = ROOT / 'tools'
 THIRD = TOOLS / 'third_party'
 WORK = ROOT / 'work' / '3ds'
 DIST = ROOT / 'dist'
+WINDOWS = os.name == 'nt'
+
+
+def win_tool(folder, name, extension='.exe'):
+    """A build tool with the file extension its Windows build uses."""
+    return folder / (name + extension if WINDOWS else name)
 
 
 def run(*command, **options):
@@ -79,7 +85,7 @@ def main():
         return
 
     dkp = args.devkitpro
-    cxx = dkp / 'devkitARM' / 'bin' / 'arm-none-eabi-g++.exe'
+    cxx = win_tool(dkp / 'devkitARM' / 'bin', 'arm-none-eabi-g++')
     arch = ['-march=armv6k', '-mtune=mpcore', '-mfloat-abi=hard', '-mtp=soft']
     env = dict(os.environ, DEVKITPRO=dkp.as_posix(), DEVKITARM=(dkp / 'devkitARM').as_posix())
     print('-- compiling for the 3DS', flush=True)
@@ -94,18 +100,18 @@ def main():
     print('-- packaging', flush=True)
     dkp_tools = dkp / 'tools' / 'bin'
     smdh = WORK / 'BounceTales.smdh'
-    run(dkp_tools / 'smdhtool.exe', '--create', 'Bounce Tales', 'Nokia game, 3DS port', 'Nokia',
+    run(win_tool(dkp_tools, 'smdhtool'), '--create', 'Bounce Tales', 'Nokia game, 3DS port', 'Nokia',
         WORK / 'icon48.png', smdh)
-    run(dkp_tools / '3dsxtool.exe', elf, DIST / 'BounceTales.3dsx', '--smdh=%s' % smdh, '--romfs=%s' % romfs)
+    run(win_tool(dkp_tools, '3dsxtool'), elf, DIST / 'BounceTales.3dsx', '--smdh=%s' % smdh, '--romfs=%s' % romfs)
 
     cia = WORK / 'cia'
     script('banner.py', romfs, cia)
-    bannertool = TOOLS / 'bannertool.exe'
+    bannertool = win_tool(TOOLS, 'bannertool')
     run(bannertool, 'makebanner', '-i', cia / 'banner.png', '-a', cia / 'banner.wav', '-o', cia / 'banner.bnr')
     run(bannertool, 'makesmdh', '-s', 'Bounce Tales', '-l', 'Bounce Tales', '-p', 'Nokia',
         '-i', cia / 'icon.png', '-o', cia / 'icon.icn')
     # app.rsf names the romfs folder relative to the working directory.
-    run(TOOLS / 'makerom.exe', '-f', 'cia', '-o', DIST / 'BounceTales.cia', '-target', 't', '-exefslogo',
+    run(win_tool(TOOLS, 'makerom'), '-f', 'cia', '-o', DIST / 'BounceTales.cia', '-target', 't', '-exefslogo',
         '-rsf', ROOT / '3ds' / 'cia' / 'app.rsf', '-elf', elf, '-icon', cia / 'icon.icn',
         '-banner', cia / 'banner.bnr', cwd=WORK)
     for name in ('BounceTales.cia', 'BounceTales.3dsx'):
